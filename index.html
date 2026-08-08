@@ -1,0 +1,1455 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MailMind AI - Email Assistant</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            color: #e5e7eb;
+            background:
+                radial-gradient(circle at 10% 10%, #172554 0%, transparent 25%),
+                radial-gradient(circle at 90% 20%, #312e81 0%, transparent 25%),
+                radial-gradient(circle at 50% 100%, #164e63 0%, transparent 30%),
+                #020617;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: rgba(34, 211, 238, 0.08);
+            filter: blur(100px);
+            animation: moveGlow 10s infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes moveGlow {
+            from {
+                transform: translate(0, 0);
+            }
+
+            to {
+                transform: translate(70vw, 50vh);
+            }
+        }
+
+        /* Layout */
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 250px;
+            padding: 25px 18px;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.08);
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 40px;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #06b6d4, #6366f1);
+            box-shadow: 0 0 25px rgba(34,211,238,.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            50% {
+                box-shadow: 0 0 35px rgba(34,211,238,.8);
+            }
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 15px;
+            margin: 6px 0;
+            border-radius: 12px;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            color: white;
+            background: rgba(99,102,241,.18);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            border-left: 3px solid #22d3ee;
+        }
+
+        /* Main */
+
+        .main {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+        }
+
+        .welcome p {
+            color: #94a3b8;
+            margin-top: 7px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg,#6366f1,#06b6d4);
+            font-weight: bold;
+        }
+
+        /* Stats */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 18px;
+            background: rgba(255,255,255,.055);
+            border: 1px solid rgba(255,255,255,.09);
+            backdrop-filter: blur(15px);
+            transition: .3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-6px);
+            border-color: #22d3ee;
+            box-shadow: 0 10px 35px rgba(34,211,238,.15);
+        }
+
+        .stat-icon {
+            font-size: 26px;
+        }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: 800;
+            margin: 10px 0 3px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        /* Search */
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search {
+            flex: 1;
+            position: relative;
+        }
+
+        .search input {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 13px;
+            border: 1px solid rgba(255,255,255,.1);
+            background: rgba(15,23,42,.75);
+            color: white;
+            outline: none;
+        }
+
+        .search input:focus {
+            border-color: #22d3ee;
+            box-shadow: 0 0 15px rgba(34,211,238,.15);
+        }
+
+        select {
+            padding: 0 18px;
+            border-radius: 13px;
+            border: 1px solid rgba(255,255,255,.1);
+            background: #0f172a;
+            color: white;
+            outline: none;
+        }
+
+        /* Content */
+
+        .content {
+            display: grid;
+            grid-template-columns: 42% 58%;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255,255,255,.045);
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-size: 18px;
+        }
+
+        /* Email list */
+
+        .email {
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(255,255,255,.06);
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        .email:hover,
+        .email.selected {
+            background: rgba(99,102,241,.12);
+        }
+
+        .email-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .sender {
+            font-weight: 700;
+        }
+
+        .time {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .subject {
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .preview {
+            margin-top: 6px;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .badges {
+            display: flex;
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 5px 9px;
+            border-radius: 20px;
+        }
+
+        .high {
+            background: rgba(239,68,68,.15);
+            color: #f87171;
+        }
+
+        .medium {
+            background: rgba(245,158,11,.15);
+            color: #fbbf24;
+        }
+
+        .low {
+            background: rgba(34,197,94,.15);
+            color: #4ade80;
+        }
+
+        .category {
+            background: rgba(99,102,241,.15);
+            color: #a5b4fc;
+        }
+
+        /* Details */
+
+        .details {
+            padding: 25px;
+            max-height: 720px;
+            overflow-y: auto;
+        }
+
+        .detail-subject {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .sender-detail {
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #67e8f9;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .ai-box {
+            padding: 18px;
+            border-radius: 15px;
+            background: linear-gradient(
+                135deg,
+                rgba(34,211,238,.08),
+                rgba(99,102,241,.08)
+            );
+            border: 1px solid rgba(34,211,238,.15);
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            color: #cbd5e1;
+            margin: 20px 0 12px;
+            font-weight: 700;
+        }
+
+        /* Task */
+
+        .task {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px;
+            margin: 8px 0;
+            background: rgba(255,255,255,.04);
+            border-radius: 12px;
+        }
+
+        .task-check {
+            width: 20px;
+            height: 20px;
+            accent-color: #22d3ee;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-date {
+            color: #fbbf24;
+            font-size: 12px;
+        }
+
+        /* Phishing */
+
+        .security {
+            padding: 15px;
+            border-radius: 14px;
+            background: rgba(239,68,68,.08);
+            border: 1px solid rgba(239,68,68,.2);
+            color: #fca5a5;
+            line-height: 1.6;
+        }
+
+        .safe {
+            background: rgba(34,197,94,.08);
+            border-color: rgba(34,197,94,.2);
+            color: #86efac;
+        }
+
+        /* Reply */
+
+        .reply-box {
+            background: #0f172a;
+            border: 1px solid rgba(255,255,255,.08);
+            padding: 15px;
+            border-radius: 13px;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        .reply-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 10px;
+            padding: 10px 15px;
+            color: white;
+            background: linear-gradient(135deg,#0891b2,#6366f1);
+            transition: .3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99,102,241,.3);
+        }
+
+        .secondary {
+            background: rgba(255,255,255,.08);
+        }
+
+        /* AI loader */
+
+        .loader {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            color: #67e8f9;
+            margin-bottom: 15px;
+        }
+
+        .loader.active {
+            display: flex;
+        }
+
+        .dots span {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: #22d3ee;
+            border-radius: 50%;
+            animation: dots 1.2s infinite;
+            margin: 0 2px;
+        }
+
+        .dots span:nth-child(2) {
+            animation-delay: .2s;
+        }
+
+        .dots span:nth-child(3) {
+            animation-delay: .4s;
+        }
+
+        @keyframes dots {
+            0%,100% {
+                transform: translateY(0);
+                opacity: .4;
+            }
+
+            50% {
+                transform: translateY(-7px);
+                opacity: 1;
+            }
+        }
+
+        /* Toast */
+
+        .toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            background: #0f172a;
+            border: 1px solid #22d3ee;
+            padding: 14px 20px;
+            border-radius: 12px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: .4s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive */
+
+        @media(max-width: 1000px) {
+
+            .sidebar {
+                width: 75px;
+            }
+
+            .logo span,
+            .nav-item span {
+                display: none;
+            }
+
+            .main {
+                margin-left: 75px;
+                width: calc(100% - 75px);
+            }
+
+            .stats {
+                grid-template-columns: repeat(2,1fr);
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 600px) {
+
+            .main {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            select {
+                height: 45px;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <div class="logo-icon">🤖</div>
+
+            <span>MailMind AI</span>
+
+        </div>
+
+        <div class="nav-item active">
+            <span>📥</span>
+            <span>Inbox</span>
+        </div>
+
+        <div class="nav-item">
+            <span>⭐</span>
+            <span>Important</span>
+        </div>
+
+        <div class="nav-item">
+            <span>📅</span>
+            <span>Deadlines</span>
+        </div>
+
+        <div class="nav-item">
+            <span>✅</span>
+            <span>Tasks</span>
+        </div>
+
+        <div class="nav-item">
+            <span>🛡️</span>
+            <span>Security</span>
+        </div>
+
+        <div class="nav-item">
+            <span>⚙️</span>
+            <span>Settings</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+
+    <main class="main">
+
+        <!-- TOP -->
+
+        <div class="topbar">
+
+            <div class="welcome">
+
+                <h1>Good morning 👋</h1>
+
+                <p>Your AI-powered inbox is ready.</p>
+
+            </div>
+
+            <div class="avatar">
+                AI
+            </div>
+
+        </div>
+
+
+        <!-- STATS -->
+
+        <div class="stats">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">📧</div>
+
+                <div class="stat-number">128</div>
+
+                <div class="stat-label">
+                    Total Emails
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">🚨</div>
+
+                <div class="stat-number">7</div>
+
+                <div class="stat-label">
+                    High Priority
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">✅</div>
+
+                <div class="stat-number">14</div>
+
+                <div class="stat-label">
+                    Pending Tasks
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">⏰</div>
+
+                <div class="stat-number">5</div>
+
+                <div class="stat-label">
+                    Upcoming Deadlines
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- TOOLBAR -->
+
+        <div class="toolbar">
+
+            <div class="search">
+
+                <input
+                    id="search"
+                    type="text"
+                    placeholder="🔍 Search emails..."
+                    onkeyup="searchEmails()"
+                >
+
+            </div>
+
+            <select id="filter" onchange="filterEmails()">
+
+                <option value="all">All Emails</option>
+                <option value="high">High Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="low">Low Priority</option>
+
+            </select>
+
+        </div>
+
+
+        <!-- EMAIL + DETAILS -->
+
+        <div class="content">
+
+            <!-- EMAIL LIST -->
+
+            <div class="panel">
+
+                <div class="panel-header">
+
+                    <h2>📥 Inbox</h2>
+
+                    <span style="color:#64748b">
+                        128 emails
+                    </span>
+
+                </div>
+
+
+                <div id="emailList">
+
+
+                    <!-- EMAIL 1 -->
+
+                    <div
+                        class="email selected"
+                        data-priority="high"
+                        onclick="openEmail(1)"
+                    >
+
+                        <div class="email-top">
+
+                            <span class="sender">
+                                Dr. Sharma
+                            </span>
+
+                            <span class="time">
+                                10:42 AM
+                            </span>
+
+                        </div>
+
+                        <div class="subject">
+                            Project submission deadline changed
+                        </div>
+
+                        <div class="preview">
+                            The project submission deadline has
+                            been moved to Friday...
+                        </div>
+
+                        <div class="badges">
+
+                            <span class="badge high">
+                                HIGH
+                            </span>
+
+                            <span class="badge category">
+                                Academic
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EMAIL 2 -->
+
+                    <div
+                        class="email"
+                        data-priority="medium"
+                        onclick="openEmail(2)"
+                    >
+
+                        <div class="email-top">
+
+                            <span class="sender">
+                                Priya
+                            </span>
+
+                            <span class="time">
+                                9:20 AM
+                            </span>
+
+                        </div>
+
+                        <div class="subject">
+                            Team meeting tomorrow
+                        </div>
+
+                        <div class="preview">
+                            Let's discuss the product launch
+                            strategy tomorrow...
+                        </div>
+
+                        <div class="badges">
+
+                            <span class="badge medium">
+                                MEDIUM
+                            </span>
+
+                            <span class="badge category">
+                                Work
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EMAIL 3 -->
+
+                    <div
+                        class="email"
+                        data-priority="low"
+                        onclick="openEmail(3)"
+                    >
+
+                        <div class="email-top">
+
+                            <span class="sender">
+                                TechStore
+                            </span>
+
+                            <span class="time">
+                                Yesterday
+                            </span>
+
+                        </div>
+
+                        <div class="subject">
+                            Special 30% discount for you
+                        </div>
+
+                        <div class="preview">
+                            Don't miss our limited time offer...
+                        </div>
+
+                        <div class="badges">
+
+                            <span class="badge low">
+                                LOW
+                            </span>
+
+                            <span class="badge category">
+                                Promotion
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EMAIL 4 -->
+
+                    <div
+                        class="email"
+                        data-priority="high"
+                        onclick="openEmail(4)"
+                    >
+
+                        <div class="email-top">
+
+                            <span class="sender">
+                                Security Alert
+                            </span>
+
+                            <span class="time">
+                                Yesterday
+                            </span>
+
+                        </div>
+
+                        <div class="subject">
+                            Verify your account immediately
+                        </div>
+
+                        <div class="preview">
+                            Your account will be suspended unless
+                            you verify...
+                        </div>
+
+                        <div class="badges">
+
+                            <span class="badge high">
+                                HIGH
+                            </span>
+
+                            <span class="badge category">
+                                Security
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+            <!-- EMAIL DETAILS -->
+
+            <div class="panel">
+
+                <div class="details" id="details">
+
+                    <div class="loader" id="loader">
+
+                        🤖 AI is analyzing
+
+                        <div class="dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="detail-subject" id="detailSubject">
+                        Project submission deadline changed
+                    </div>
+
+                    <div class="sender-detail" id="senderDetail">
+                        From: Dr. Sharma &lt;sharma@university.edu&gt;
+                    </div>
+
+
+                    <!-- AI SUMMARY -->
+
+                    <div class="ai-header">
+                        ✨ AI Summary
+                    </div>
+
+                    <div class="ai-box" id="summary">
+
+                        Dr. Sharma has informed students that the
+                        project submission deadline has been moved
+                        to Friday. Students should submit their
+                        completed projects before the new deadline.
+
+                    </div>
+
+
+                    <!-- PRIORITY -->
+
+                    <div class="section-title">
+                        🚨 Priority
+                    </div>
+
+                    <span class="badge high" id="priority">
+                        HIGH PRIORITY
+                    </span>
+
+
+                    <!-- CATEGORY -->
+
+                    <div class="section-title">
+                        🏷️ Category
+                    </div>
+
+                    <span class="badge category" id="category">
+                        Academic
+                    </span>
+
+
+                    <!-- TASKS -->
+
+                    <div class="section-title">
+                        ✅ Action Items
+                    </div>
+
+                    <div id="tasks">
+
+                        <div class="task">
+
+                            <input
+                                class="task-check"
+                                type="checkbox"
+                            >
+
+                            <div class="task-info">
+
+                                <div>
+                                    Submit project
+                                </div>
+
+                                <div class="task-date">
+                                    ⏰ Friday
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SECURITY -->
+
+                    <div class="section-title">
+                        🛡️ Security Analysis
+                    </div>
+
+                    <div class="security safe" id="security">
+
+                        ✓ No suspicious activity detected.
+                        This email appears to be legitimate.
+
+                    </div>
+
+
+                    <!-- REPLY -->
+
+                    <div class="section-title">
+                        🤖 Smart Reply
+                    </div>
+
+                    <div
+                        class="reply-box"
+                        id="reply"
+                    >
+
+                        Thank you for the update. I'll make sure
+                        to submit the project by Friday.
+
+                    </div>
+
+                    <div class="reply-buttons">
+
+                        <button onclick="copyReply()">
+                            📋 Copy
+                        </button>
+
+                        <button
+                            class="secondary"
+                            onclick="changeReply('professional')"
+                        >
+                            💼 Professional
+                        </button>
+
+                        <button
+                            class="secondary"
+                            onclick="changeReply('short')"
+                        >
+                            ⚡ Shorter
+                        </button>
+
+                        <button
+                            class="secondary"
+                            onclick="changeReply('friendly')"
+                        >
+                            😊 Friendly
+                        </button>
+
+                    </div>
+
+
+                    <div style="margin-top:20px">
+
+                        <button
+                            style="width:100%"
+                            onclick="simulateAI()"
+                        >
+                            ✨ Analyze with AI
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- TOAST -->
+
+<div class="toast" id="toast">
+    ✓ Copied to clipboard
+</div>
+
+
+<script>
+
+    /* ---------------------------
+       EMAIL DATA
+    --------------------------- */
+
+    const emails = {
+
+        1: {
+            subject: "Project submission deadline changed",
+            sender: "Dr. Sharma <sharma@university.edu>",
+            summary:
+                "Dr. Sharma has informed students that the project submission deadline has been moved to Friday. Students should submit their completed projects before the new deadline.",
+            priority: "HIGH PRIORITY",
+            priorityClass: "high",
+            category: "Academic",
+            task: "Submit project",
+            deadline: "Friday",
+            security:
+                "✓ No suspicious activity detected. This email appears to be legitimate.",
+            safe: true,
+            reply:
+                "Thank you for the update. I'll make sure to submit the project by Friday."
+        },
+
+        2: {
+            subject: "Team meeting tomorrow",
+            sender: "Priya <priya@company.com>",
+            summary:
+                "Priya wants to discuss the product launch strategy during tomorrow's team meeting.",
+            priority: "MEDIUM PRIORITY",
+            priorityClass: "medium",
+            category: "Work",
+            task: "Attend product launch meeting",
+            deadline: "Tomorrow at 10:00 AM",
+            security:
+                "✓ No suspicious activity detected. This email appears to be legitimate.",
+            safe: true,
+            reply:
+                "Thanks Priya. I'll be available for the meeting tomorrow. Looking forward to discussing the launch strategy."
+        },
+
+        3: {
+            subject: "Special 30% discount for you",
+            sender: "TechStore <offers@techstore.com>",
+            summary:
+                "TechStore is offering a limited-time 30% discount on selected products.",
+            priority: "LOW PRIORITY",
+            priorityClass: "low",
+            category: "Promotion",
+            task: "No action required",
+            deadline: "None",
+            security:
+                "✓ No major phishing indicators detected. This appears to be a promotional email.",
+            safe: true,
+            reply:
+                "Thank you for the offer. I'll review the available products."
+        },
+
+        4: {
+            subject: "Verify your account immediately",
+            sender: "Security Alert <security-alert@example.com>",
+            summary:
+                "This email claims that your account will be suspended unless you immediately verify your credentials through an external link.",
+            priority: "HIGH PRIORITY",
+            priorityClass: "high",
+            category: "Security",
+            task: "Do NOT click the suspicious link",
+            deadline: "Immediate",
+            security:
+                "⚠️ Potential phishing detected. The email uses urgent language and requests account verification through an external link. Do not provide passwords or OTPs.",
+            safe: false,
+            reply:
+                "I will verify this request through the organization's official website rather than using the link in this email."
+        }
+
+    };
+
+
+    /* ---------------------------
+       OPEN EMAIL
+    --------------------------- */
+
+    function openEmail(id) {
+
+        const data = emails[id];
+
+        document.querySelectorAll(".email")
+            .forEach(e => e.classList.remove("selected"));
+
+        event.currentTarget.classList.add("selected");
+
+        document.getElementById("detailSubject")
+            .textContent = data.subject;
+
+        document.getElementById("senderDetail")
+            .textContent = "From: " + data.sender;
+
+        document.getElementById("summary")
+            .textContent = data.summary;
+
+        const priority =
+            document.getElementById("priority");
+
+        priority.textContent = data.priority;
+
+        priority.className =
+            "badge " + data.priorityClass;
+
+        document.getElementById("category")
+            .textContent = data.category;
+
+        document.getElementById("tasks")
+            .innerHTML = `
+                <div class="task">
+
+                    <input
+                        class="task-check"
+                        type="checkbox"
+                    >
+
+                    <div class="task-info">
+
+                        <div>
+                            ${data.task}
+                        </div>
+
+                        <div class="task-date">
+                            ⏰ ${data.deadline}
+                        </div>
+
+                    </div>
+
+                </div>
+            `;
+
+        const security =
+            document.getElementById("security");
+
+        security.textContent = data.security;
+
+        security.className =
+            data.safe
+                ? "security safe"
+                : "security";
+
+        document.getElementById("reply")
+            .textContent = data.reply;
+
+    }
+
+
+    /* ---------------------------
+       SEARCH
+    --------------------------- */
+
+    function searchEmails() {
+
+        const query =
+            document.getElementById("search")
+                .value
+                .toLowerCase();
+
+        document.querySelectorAll(".email")
+            .forEach(email => {
+
+                const text =
+                    email.textContent.toLowerCase();
+
+                email.style.display =
+                    text.includes(query)
+                        ? "block"
+                        : "none";
+
+            });
+
+    }
+
+
+    /* ---------------------------
+       FILTER
+    --------------------------- */
+
+    function filterEmails() {
+
+        const filter =
+            document.getElementById("filter").value;
+
+        document.querySelectorAll(".email")
+            .forEach(email => {
+
+                const priority =
+                    email.dataset.priority;
+
+                email.style.display =
+                    filter === "all" ||
+                    filter === priority
+                        ? "block"
+                        : "none";
+
+            });
+
+    }
+
+
+    /* ---------------------------
+       AI SIMULATION
+    --------------------------- */
+
+    function simulateAI() {
+
+        const loader =
+            document.getElementById("loader");
+
+        loader.classList.add("active");
+
+        setTimeout(() => {
+
+            loader.classList.remove("active");
+
+            showToast(
+                "✨ AI analysis completed!"
+            );
+
+        }, 1800);
+
+    }
+
+
+    /* ---------------------------
+       COPY REPLY
+    --------------------------- */
+
+    function copyReply() {
+
+        const reply =
+            document.getElementById("reply")
+                .textContent;
+
+        navigator.clipboard.writeText(reply);
+
+        showToast(
+            "✓ Reply copied to clipboard"
+        );
+
+    }
+
+
+    /* ---------------------------
+       REPLY CUSTOMIZATION
+    --------------------------- */
+
+    function changeReply(style) {
+
+        const reply =
+            document.getElementById("reply");
+
+        if (style === "professional") {
+
+            reply.textContent =
+                "Thank you for the information. I appreciate the update and will ensure that the required action is completed by the specified deadline.";
+
+        }
+
+        else if (style === "short") {
+
+            reply.textContent =
+                "Thanks for the update. I'll take care of it by Friday.";
+
+        }
+
+        else if (style === "friendly") {
+
+            reply.textContent =
+                "Thanks so much for letting me know! I'll make sure to get it done by Friday. 😊";
+
+        }
+
+        showToast(
+            "🤖 Reply customized"
+        );
+
+    }
+
+
+    /* ---------------------------
+       TOAST
+    --------------------------- */
+
+    function showToast(message) {
+
+        const toast =
+            document.getElementById("toast");
+
+        toast.textContent = message;
+
+        toast.classList.add("show");
+
+        setTimeout(() => {
+
+            toast.classList.remove("show");
+
+        }, 2500);
+
+    }
+
+
+    /* ---------------------------
+       NAVIGATION
+    --------------------------- */
+
+    document.querySelectorAll(".nav-item")
+        .forEach(item => {
+
+            item.addEventListener("click", () => {
+
+                document.querySelectorAll(".nav-item")
+                    .forEach(n =>
+                        n.classList.remove("active")
+                    );
+
+                item.classList.add("active");
+
+            });
+
+        });
+
+</script>
+
+</body>
+</html>
+```
